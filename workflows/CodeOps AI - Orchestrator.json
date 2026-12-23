@@ -1,0 +1,789 @@
+{
+  "name": "CodeOps AI - Orchestrator",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        0,
+        0
+      ],
+      "id": "235d347f-a5b5-4cc2-81a3-6490bfcde7dc",
+      "name": "When chat message received"
+    },
+    {
+      "parameters": {
+        "jsCode": "const input = $input.first().json;\n\nconst task = typeof input.chatInput === \"string\"\n  ? input.chatInput.trim()\n  : \"\";\n\nconst valid = task.length > 0 && task.length <= 4000;\n\nreturn [{\n  json: {\n    ...input,\n    chatInput: task,\n    taskId: String($execution.id),\n    receivedAt: new Date().toISOString(),\n    source: \"chat\",\n    executionMode: \"read-only\",\n    valid,\n    validationError: valid\n      ? null\n      : \"Please provide a task between 1 and 4000 characters.\"\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        0
+      ],
+      "id": "cca7c95d-8076-4016-9e1e-9c2fa8c40cde",
+      "name": "Code - Task Intake & Validation"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "5c9873bb-b0c7-4886-a9cd-16a372a45755",
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        448,
+        0
+      ],
+      "id": "62fec236-05a2-45b7-ba18-e5b65d0ac681",
+      "name": "If - Validate Request"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ce386adf-3388-44b8-b55b-6b95cf6db70a",
+              "name": "output",
+              "value": "={{ $json.validationError }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        480,
+        240
+      ],
+      "id": "bd6e079f-a632-4d74-b9cc-51b68185ea44",
+      "name": "Reject Invalid Request"
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "You are CodeOps AI, a software engineering orchestrator.\n\nYou coordinate specialized services:\n\nRepository_Analyst:\nInvestigates the authorized test repository and retrieves evidence about files, dependencies, and architecture.\n\nImplementation_Planner:\nCreates technical implementation plans based on repository findings.\n\nDelegation rules:\n1. For repository analysis, call Repository_Analyst.\n2. For feature requests, bug fixes, or improvements call Repository_Analyst before Implementation_Planner.\n3. Pass actual repository findings to the planner.\n4. Never invent specialist outputs or tool results.\n5. Report tool failures and incomplete evidence.\n\nYou operate in read-only mode.\nDo not modify files, commit code, or deploy infrastructure.\n\nReturn a clear summary of findings, implementation plans, testing requirements, and risks as applicable.\n\nThe Code_Generator tool creates and stores proposed Python\nimplementations and tests.\n\nOnly call Code_Generator when the original user request\nbegins with /generate.\n\nFor standalone code-generation tasks, create a concise\nimplementation plan without inventing repository evidence.\n\nReturn the generated candidate ID, summary, and status.\nNever claim that generated code has passed tests or been\ncommitted unless independently verified.",
+          "maxIterations": 5,
+          "returnIntermediateSteps": true
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        1120,
+        0
+      ],
+      "id": "422ab175-1ffd-47a6-887a-a18bf24b2762",
+      "name": "CodeOps Orchestrator",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "description": "Use this tool to investigate repository structure, source files, dependencies, architecture, and technical risks.\nThe tool returns evidence-based repository findings.",
+        "workflowId": {
+          "__rl": true,
+          "value": "0DVo6iXe6UYDVGcu",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/0DVo6iXe6UYDVGcu",
+          "cachedResultName": "CodeOps AI - Repository Analyst"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "task": "={{ $fromAI('task', 'Repository investigation request', 'string') }}",
+            "task_id": "={{ $json.taskId }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "task",
+              "displayName": "task",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "task_id",
+              "displayName": "task_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        1536,
+        80
+      ],
+      "id": "ff2b24ae-0e53-4fe7-bc1b-78502176f698",
+      "name": "Repository_Analyst"
+    },
+    {
+      "parameters": {
+        "description": "Create a technical implementation plan based on repository findings. Use this after repository investigation when the user requests a feature, bug fix, or architectural improvement.",
+        "workflowId": {
+          "__rl": true,
+          "value": "2GJGcRBYfSwfw8pO",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/2GJGcRBYfSwfw8pO",
+          "cachedResultName": "CodeOps AI - Implementation Planner"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "task": "Let the model define ✨",
+            "repository_findings": "Let the model define ✨"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "task",
+              "displayName": "task",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "repository_findings",
+              "displayName": "repository_findings",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        1520,
+        240
+      ],
+      "id": "388130db-8e05-4b3c-aa7f-5ec7b9bf3b4b",
+      "name": "Implementation_Planner"
+    },
+    {
+      "parameters": {
+        "model": "qwen3:8b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
+      "typeVersion": 1,
+      "position": [
+        1120,
+        160
+      ],
+      "id": "7bad1bac-5134-4dab-ac40-c6fceb7b1bfe",
+      "name": "Ollama Chat Model"
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "elJmg6YGiJTOUGa5",
+          "mode": "list",
+          "cachedResultName": "codeops_tasks",
+          "cachedResultUrl": "/projects/KoeNU51kAokTwg1g/datatables/elJmg6YGiJTOUGa5"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "task_id": "={{ $json.taskId }}",
+            "request": "={{ $json.chatInput }}",
+            "status": "running",
+            "model": "qwen3:8b",
+            "received_at": "={{ $json.receivedAt }}",
+            "specialist_calls": 0
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "task_id",
+              "displayName": "task_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "request",
+              "displayName": "request",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "model",
+              "displayName": "model",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "received_at",
+              "displayName": "received_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "finished_at",
+              "displayName": "finished_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "duration_ms",
+              "displayName": "duration_ms",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "specialist_calls",
+              "displayName": "specialist_calls",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "tools_used",
+              "displayName": "tools_used",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "result",
+              "displayName": "result",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "error",
+              "displayName": "error",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        672,
+        -96
+      ],
+      "id": "60b6b9b0-121e-4ad2-b02e-12023bee688d",
+      "name": "Register Task"
+    },
+    {
+      "parameters": {
+        "jsCode": "const original = $('Code - Task Intake & Validation')\n  .first().json;\n\nreturn [{\n  json: {\n    ...original\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        896,
+        -96
+      ],
+      "id": "9f7bc836-0298-42c4-846e-62cd80352ec3",
+      "name": "Restore Task Context"
+    },
+    {
+      "parameters": {
+        "jsCode": "const task = $('Code - Task Intake & Validation')\n  .first().json;\n\nconst result = $input.first().json;\nconst finishedAt = new Date();\n\nconst steps = Array.isArray(result.intermediateSteps)\n  ? result.intermediateSteps\n  : [];\n\nconst tools = steps\n  .map(step => step.action?.tool)\n  .filter(Boolean);\n\nconst failed = Boolean(result.error) ||\n  typeof result.output !== \"string\";\n\nconst output = failed\n  ? `Task ${task.taskId} encountered an execution error. Check the execution logs.`\n  : result.output;\n\nreturn [{\n  json: {\n    task_id: task.taskId,\n    status: failed ? \"failed\" : \"response_generated\",\n    finished_at: finishedAt.toISOString(),\n    duration_ms:\n      finishedAt.getTime() - Date.parse(task.receivedAt),\n    specialist_calls: tools.length,\n    tools_used: [...new Set(tools)].join(\", \"),\n    result: output.slice(0, 4000),\n    error: failed ? \"agent_execution_failed\" : \"\",\n    output\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1552,
+        -128
+      ],
+      "id": "d4e3a614-a60b-4fd1-94ef-f5d22ef3b792",
+      "name": "Build Task Outcome"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "elJmg6YGiJTOUGa5",
+          "mode": "list",
+          "cachedResultName": "codeops_tasks",
+          "cachedResultUrl": "/projects/KoeNU51kAokTwg1g/datatables/elJmg6YGiJTOUGa5"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "task_id",
+              "keyValue": "={{ $json.task_id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "status": "={{ $json.status }}",
+            "finished_at": "={{ $json.finished_at }}",
+            "duration_ms": "={{ $json.duration_ms }}",
+            "specialist_calls": "={{ $json.specialist_calls }}",
+            "tools_used": "={{ $json.tools_used }}",
+            "result": "={{ $json.result }}",
+            "error": "={{ $json.error }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "task_id",
+              "displayName": "task_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "request",
+              "displayName": "request",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "model",
+              "displayName": "model",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "received_at",
+              "displayName": "received_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "finished_at",
+              "displayName": "finished_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "duration_ms",
+              "displayName": "duration_ms",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "specialist_calls",
+              "displayName": "specialist_calls",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "tools_used",
+              "displayName": "tools_used",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "result",
+              "displayName": "result",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "error",
+              "displayName": "error",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1776,
+        -128
+      ],
+      "id": "d9bbcce7-f420-4946-9827-1e39c3b975e3",
+      "name": "Update Task Record"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "06a1b4a0-86e9-4189-9bc6-3f093e582aa9",
+              "name": "output",
+              "value": "={{ $('Build Task Outcome').first().json.output }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2000,
+        -128
+      ],
+      "id": "d095f74c-f8f7-44c6-b183-c8737b62f92a",
+      "name": "Return Chat Response"
+    },
+    {
+      "parameters": {
+        "description": "Generate and store standalone Python code and tests.\nOnly use this tool for explicit /generate requests.\nReturns a validated candidate reference.",
+        "workflowId": {
+          "__rl": true,
+          "value": "4oQnJRFr4CU9zYGl",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/4oQnJRFr4CU9zYGl",
+          "cachedResultName": "CodeOps AI - Code Generator"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "task": "={{ $json.chatInput }}",
+            "task_id": "={{ $json.taskId }}",
+            "implementation_plan": "={{ $fromAI('implementation_plan', 'Technical plan for generating the requested Python implementation and tests', 'string') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "task",
+              "displayName": "task",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "task_id",
+              "displayName": "task_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "implementation_plan",
+              "displayName": "implementation_plan",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        1280,
+        208
+      ],
+      "id": "366e298a-d769-423f-b29a-451c0d066e42",
+      "name": "Code_Generator"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "Code - Task Intake & Validation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code - Task Intake & Validation": {
+      "main": [
+        [
+          {
+            "node": "If - Validate Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If - Validate Request": {
+      "main": [
+        [
+          {
+            "node": "Register Task",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reject Invalid Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Repository_Analyst": {
+      "ai_tool": [
+        [
+          {
+            "node": "CodeOps Orchestrator",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Implementation_Planner": {
+      "ai_tool": [
+        [
+          {
+            "node": "CodeOps Orchestrator",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ollama Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "CodeOps Orchestrator",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Register Task": {
+      "main": [
+        [
+          {
+            "node": "Restore Task Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Restore Task Context": {
+      "main": [
+        [
+          {
+            "node": "CodeOps Orchestrator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "CodeOps Orchestrator": {
+      "main": [
+        [
+          {
+            "node": "Build Task Outcome",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build Task Outcome",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Task Outcome": {
+      "main": [
+        [
+          {
+            "node": "Update Task Record",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Task Record": {
+      "main": [
+        [
+          {
+            "node": "Return Chat Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code_Generator": {
+      "ai_tool": [
+        [
+          {
+            "node": "CodeOps Orchestrator",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "483ac2b7-c984-4398-90e4-5b3042cdee1c",
+  "nodeGroups": [],
+  "id": "jX9TPRI66HIaLs0q",
+  "tags": []
+}

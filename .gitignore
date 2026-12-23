@@ -1,0 +1,10 @@
+!.env.example
+__pycache__/
+*.pyc
+*.sqlite*
+.n8n/
+*.pem
+*.key
+credentials*.json
+config.bat
+node_modules

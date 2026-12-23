@@ -1,0 +1,492 @@
+{
+  "name": "CodeOps AI - Engineering Pipeline",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "5661db5a-612a-4577-85b7-ae4caa278439",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "4325e5f0-5953-41ed-a7fd-ad0edcbc9c5d",
+              "name": "candidate_id",
+              "value": "={{ $json.candidate_id }}",
+              "type": "string"
+            },
+            {
+              "id": "7dbe4386-2ce8-4b6b-888e-3481aa53630a",
+              "name": "reviewed",
+              "value": "={{ $json.reviewed }}",
+              "type": "boolean"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        448,
+        0
+      ],
+      "id": "289b131d-365d-4138-b369-dd22a8e5170f",
+      "name": "Select Reviewed Candidate"
+    },
+    {
+      "parameters": {
+        "jsCode": "const input = $input.first().json;\n\nif (input.reviewed !== true) {\n  throw new Error(\n    \"Review the candidate before execution.\"\n  );\n}\n\nconst candidateId = String(\n  input.candidate_id ?? \"\"\n).trim();\n\nif (!/^[A-Za-z0-9_-]{1,80}$/.test(candidateId)) {\n  throw new Error(\"Invalid candidate ID.\");\n}\n\nreturn [\n  {\n    json: {\n      candidate_id: candidateId\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        0
+      ],
+      "id": "69b089af-e34b-494a-8be1-4973baaf3d4f",
+      "name": "Confirm Candidate Review"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "BbTAS4Ajfe7rd8LJ",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/BbTAS4Ajfe7rd8LJ",
+          "cachedResultName": "CodeOps AI - Test Runner"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "candidate_id": "={{ $json.candidate_id }}"
+          },
+          "matchingColumns": [
+            "candidate_id"
+          ],
+          "schema": [
+            {
+              "id": "candidate_id",
+              "displayName": "candidate_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        896,
+        0
+      ],
+      "id": "743a4538-e4d8-4df6-99e5-389906622855",
+      "name": "Run Test Runner"
+    },
+    {
+      "parameters": {
+        "jsCode": "const result = $input.first().json;\n\nif (\n  !result.candidate_id ||\n  !result.run_id ||\n  !result.status\n) {\n  throw new Error(\"Invalid test runner response.\");\n}\n\nconst generated = typeof result.generated_tests === \"string\"\n  ? JSON.parse(result.generated_tests)\n  : result.generated_tests;\n\nconst acceptance = typeof result.acceptance_tests === \"string\"\n  ? JSON.parse(result.acceptance_tests)\n  : result.acceptance_tests;\n\nconst attempts = Number(result.repair_attempt);\n\nlet decision = \"manual_investigation\";\nlet reason = \"Result requires human investigation.\";\n\nif (\n  result.acceptance_profile === \"normalize_model_name-v1\" &&\n  result.status === \"passed\" &&\n  generated?.status === \"passed\" &&\n  acceptance?.status === \"passed\"\n) {\n  decision = \"ready_for_review\";\n  reason = \"Both test suites passed.\";\n\n} else if (\n  result.acceptance_profile === \"normalize_model_name-v1\" &&\n  result.status === \"failed\" &&\n  generated?.status === \"failed\" &&\n  acceptance?.status === \"passed\" &&\n  attempts === 0\n) {\n  decision = \"repair\";\n  reason = \"Generated tests failed; implementation passed acceptance.\";\n\n} else if (\n  result.status === \"runner_error\" ||\n  result.status === \"timeout\"\n) {\n  reason = \"Execution infrastructure problem.\";\n\n} else if (attempts >= 1) {\n  reason = \"Repair attempt limit reached.\";\n}\n\nreturn [\n  {\n    json: {\n      ...result,\n      decision,\n      reason\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        0
+      ],
+      "id": "ab884be1-3e7e-420f-97d2-a070c815e001",
+      "name": "Classify Test Outcome"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "f332fd40-4add-452e-bf8c-4ece73df52f6",
+              "leftValue": "={{ $json.decision }}",
+              "rightValue": "repair",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1344,
+        0
+      ],
+      "id": "afbf01ef-84bf-4cd5-8ef0-f1d49c034ac8",
+      "name": "Is Repair Required?"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "aO6GuThyXb1806fH",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/aO6GuThyXb1806fH",
+          "cachedResultName": "CodeOps AI - Debug & Repair"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "run_id": "={{ $json.run_id }}"
+          },
+          "matchingColumns": [
+            "run_id"
+          ],
+          "schema": [
+            {
+              "id": "run_id",
+              "displayName": "run_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        1568,
+        -96
+      ],
+      "id": "ea2536e0-e456-4d44-b0d5-1beb1af9105d",
+      "name": "Run Debug & Repair"
+    },
+    {
+      "parameters": {
+        "jsCode": "const repaired = $input.first().json;\n\nconst original = $(\"Classify Test Outcome\")\n  .first().json;\n\nif (\n  !repaired.candidate_id ||\n  repaired.status !== \"schema_validated\" ||\n  String(repaired.parent_candidate_id) !==\n    String(original.candidate_id) ||\n  String(repaired.source_run_id) !==\n    String(original.run_id) ||\n  Number(repaired.repair_attempt) !== 1\n) {\n  throw new Error(\"Invalid repair proposal.\");\n}\n\nreturn [\n  {\n    json: {\n      pipeline_status: \"awaiting_review\",\n      original_candidate_id: String(\n        original.candidate_id\n      ),\n      repaired_candidate_id: String(\n        repaired.candidate_id\n      ),\n      source_run_id: String(original.run_id),\n      repair_attempt: repaired.repair_attempt,\n      summary: repaired.summary,\n      next_action:\n        \"Review repaired files before retesting.\"\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1792,
+        -96
+      ],
+      "id": "4c3dd692-c81f-4f6a-87fb-a0e4eff6efc4",
+      "name": "Return Repair Proposal"
+    },
+    {
+      "parameters": {
+        "jsCode": "const result = $input.first().json;\n\nreturn [\n  {\n    json: {\n      pipeline_status: result.decision,\n      candidate_id: result.candidate_id,\n      run_id: result.run_id,\n      test_status: result.status,\n      reason: result.reason,\n      repair_attempt: result.repair_attempt\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1568,
+        96
+      ],
+      "id": "d431ffb2-937f-4934-92a6-d970c2c393a8",
+      "name": "Return Pipeline Outcome"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "3be36dd5-22aa-480a-847c-5df3dafc50ea",
+              "leftValue": "={{ $json.pipeline_status }}",
+              "rightValue": "ready_for_review",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1792,
+        96
+      ],
+      "id": "3e46e354-14f0-47d9-ad96-3763c6d24938",
+      "name": "Is Ready for Code Review?"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "w1DStdEor7zEyRcW",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/w1DStdEor7zEyRcW",
+          "cachedResultName": "CodeOps AI - Code Review"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "run_id": "={{ $json.run_id }}"
+          },
+          "matchingColumns": [
+            "run_id"
+          ],
+          "schema": [
+            {
+              "id": "run_id",
+              "displayName": "run_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        2016,
+        0
+      ],
+      "id": "9924ce90-c54e-42bd-8438-d5d07033e36c",
+      "name": "Run Code Review"
+    },
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "candidate_id"
+            },
+            {
+              "name": "reviewed",
+              "type": "boolean"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        192
+      ],
+      "id": "df6d20cb-8330-40fb-bf93-f758b540b466",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e1228ad0-e837-4c75-8225-257eb1c29122",
+              "name": "candidate_id",
+              "value": "31",
+              "type": "string"
+            },
+            {
+              "id": "77898ccf-2da7-49a5-9144-41bf0b02e7e1",
+              "name": "reviewed",
+              "value": false,
+              "type": "boolean"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        224,
+        0
+      ],
+      "id": "56699b88-ffb9-464f-90d1-6ccdc13e47e7",
+      "name": "Manual Candidate Input"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Manual Candidate Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Select Reviewed Candidate": {
+      "main": [
+        [
+          {
+            "node": "Confirm Candidate Review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Confirm Candidate Review": {
+      "main": [
+        [
+          {
+            "node": "Run Test Runner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run Test Runner": {
+      "main": [
+        [
+          {
+            "node": "Classify Test Outcome",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classify Test Outcome": {
+      "main": [
+        [
+          {
+            "node": "Is Repair Required?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Repair Required?": {
+      "main": [
+        [
+          {
+            "node": "Run Debug & Repair",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return Pipeline Outcome",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run Debug & Repair": {
+      "main": [
+        [
+          {
+            "node": "Return Repair Proposal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Return Pipeline Outcome": {
+      "main": [
+        [
+          {
+            "node": "Is Ready for Code Review?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Ready for Code Review?": {
+      "main": [
+        [
+          {
+            "node": "Run Code Review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manual Candidate Input": {
+      "main": [
+        [
+          {
+            "node": "Select Reviewed Candidate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Select Reviewed Candidate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "0b06b4d1-1bfe-4fa5-be74-f559691a9213",
+  "nodeGroups": [],
+  "id": "lbojRQexRc9FTz6I",
+  "tags": []
+}

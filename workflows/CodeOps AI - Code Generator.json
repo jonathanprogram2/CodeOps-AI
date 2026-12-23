@@ -1,0 +1,319 @@
+{
+  "name": "CodeOps AI - Code Generator",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "task"
+            },
+            {
+              "name": "task_id"
+            },
+            {
+              "name": "implementation_plan"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "19fa637d-ea5c-4c1d-9266-5c6c8dd956d1",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "jsCode": "const input = $input.first().json;\nconst task = String(input.task || \"\").trim();\n\nif (!task.startsWith(\"/generate \")) {\n  throw new Error(\n    \"Code generation requires an explicit /generate command.\"\n  );\n}\n\nreturn [{\n  json: {\n    ...input,\n    task: task.slice(10).trim()\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        0
+      ],
+      "id": "b1bca06a-60ca-4958-8e17-5d6a7435b7b8",
+      "name": "Validate Generation Request"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ \"You are the CodeOps software implementation specialist. Generate a small standalone Python implementation and accompanying pytest tests.\\n\\nTask: \" + $json.task + \"\\n\\nImplementation plan: \" + $json.implementation_plan + \"\\n\\nReturn complete file contents for exactly two files: solution.py and test_solution.py. Use the Python standard library for implementation. Make tests deterministic. Do not access credentials, network services, or host files. Do not claim the code has been executed or verified.\" }}",
+        "hasOutputParser": true,
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        448,
+        0
+      ],
+      "id": "63af0ead-d3bf-4441-8eb7-f14a635eb0be",
+      "name": "Code Generator"
+    },
+    {
+      "parameters": {
+        "model": "qwen3:8b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
+      "typeVersion": 1,
+      "position": [
+        384,
+        208
+      ],
+      "id": "ca7a3b5c-72d5-4268-8aa7-ff14d48f48a3",
+      "name": "Ollama Chat Model"
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"summary\": \"Implementation summary\",\n  \"files\": [\n    {\n      \"path\": \"solution.py\",\n      \"content\": \"Python source code\"\n    },\n    {\n      \"path\": \"test_solution.py\",\n      \"content\": \"Pytest test code\"\n    }\n  ]\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        576,
+        208
+      ],
+      "id": "05376f0b-49a0-40a0-ba1d-a4e2b1d0b9b2",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "jsCode": "const input = $input.first().json;\nconst task = $('Validate Generation Request').first().json;\n\nlet candidate = input.text ?? input.output ?? input;\n\nif (typeof candidate === \"string\") {\n  candidate = JSON.parse(\n    candidate.trim()\n      .replace(/^```(?:json)?\\s*/i, \"\")\n      .replace(/\\s*```$/, \"\")\n  );\n}\n\nconst allowedPaths = [\n  \"solution.py\",\n  \"test_solution.py\"\n];\n\nif (\n  typeof candidate.summary !== \"string\" ||\n  !Array.isArray(candidate.files) ||\n  candidate.files.length !== 2\n) {\n  throw new Error(\"Invalid candidate structure\");\n}\n\nconst seen = new Set();\n\nfor (const file of candidate.files) {\n  if (\n    !allowedPaths.includes(file.path) ||\n    seen.has(file.path) ||\n    typeof file.content !== \"string\" ||\n    file.content.trim().length === 0 ||\n    file.content.length > 10000\n  ) {\n    throw new Error(\"Invalid candidate file\");\n  }\n\n  seen.add(file.path);\n}\n\nreturn [{\n  json: {\n    candidate_id: String($execution.id),\n    task_id: task.task_id,\n    summary: candidate.summary,\n    files_json: JSON.stringify(candidate.files),\n    status: \"schema_validated\",\n    created_at: new Date().toISOString()\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        800,
+        0
+      ],
+      "id": "e2cdd744-27f4-4ce8-835b-3a7a6b542647",
+      "name": "Validate Candidate"
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "CS90w0KKTmkv544p",
+          "mode": "list",
+          "cachedResultName": "codeops_candidates",
+          "cachedResultUrl": "/projects/KoeNU51kAokTwg1g/datatables/CS90w0KKTmkv544p"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "candidate_id": "={{ $json.candidate_id }}",
+            "task_id": "={{ $json.task_id }}",
+            "summary": "={{ $json.summary }}",
+            "files_json": "={{ $json.files_json }}",
+            "status": "={{ $json.status }}",
+            "created_at": "={{ $json.created_at }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "candidate_id",
+              "displayName": "candidate_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "task_id",
+              "displayName": "task_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "summary",
+              "displayName": "summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "files_json",
+              "displayName": "files_json",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1024,
+        0
+      ],
+      "id": "9b25d12f-cc3f-4ced-8fb7-c6b96bea2bd5",
+      "name": "Store Code Candidate"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b98e5afa-1280-4069-82db-16430a898166",
+              "name": "candidate_id",
+              "value": "={{ $json.candidate_id }}",
+              "type": "string"
+            },
+            {
+              "id": "e3e8c17c-fb4e-4890-b236-6151425cf2db",
+              "name": "summary",
+              "value": "={{ $json.summary }}",
+              "type": "string"
+            },
+            {
+              "id": "0675dba9-59fd-45b2-b6b2-0da11d810c42",
+              "name": "status",
+              "value": "={{ $json.status }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1248,
+        0
+      ],
+      "id": "a1aee716-edf7-49ef-9b7f-40dd0efe22fb",
+      "name": "Return Candidate Reference"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Validate Generation Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Generation Request": {
+      "main": [
+        [
+          {
+            "node": "Code Generator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ollama Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Code Generator",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Code Generator",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code Generator": {
+      "main": [
+        [
+          {
+            "node": "Validate Candidate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Candidate": {
+      "main": [
+        [
+          {
+            "node": "Store Code Candidate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Store Code Candidate": {
+      "main": [
+        [
+          {
+            "node": "Return Candidate Reference",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "9770edf8-918d-47cb-a46b-11d15e03e96c",
+  "nodeGroups": [],
+  "id": "4oQnJRFr4CU9zYGl",
+  "tags": []
+}

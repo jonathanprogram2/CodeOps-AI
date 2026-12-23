@@ -1,0 +1,286 @@
+{
+  "name": "CodeOps AI - Operations Analytics",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "4d4edc33-808a-4d8f-be66-c56f2ac479f7",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "elJmg6YGiJTOUGa5",
+          "mode": "list",
+          "cachedResultName": "codeops_tasks",
+          "cachedResultUrl": "/projects/KoeNU51kAokTwg1g/datatables/elJmg6YGiJTOUGa5"
+        },
+        "matchType": "allConditions",
+        "returnAll": true
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        224,
+        0
+      ],
+      "id": "87454ad7-a15b-4052-bae6-2d4cf92895e4",
+      "name": "Retrieve All Tasks",
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "CS90w0KKTmkv544p",
+          "mode": "list",
+          "cachedResultName": "codeops_candidates",
+          "cachedResultUrl": "/projects/KoeNU51kAokTwg1g/datatables/CS90w0KKTmkv544p"
+        },
+        "matchType": "allConditions",
+        "returnAll": true
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        448,
+        0
+      ],
+      "id": "ee6566fe-e610-44f7-86ec-a1b1f6ba7447",
+      "name": "Retrieve All Candidates",
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "RqbfSSqnUfZSQ7tN",
+          "mode": "list",
+          "cachedResultName": "codeops_test_runs",
+          "cachedResultUrl": "/projects/KoeNU51kAokTwg1g/datatables/RqbfSSqnUfZSQ7tN"
+        },
+        "matchType": "allConditions",
+        "returnAll": true
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        672,
+        0
+      ],
+      "id": "95af36d1-1300-4f7a-ae3a-0852bd8eddc9",
+      "name": "Retrieve All Test Runs",
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "lrZfTlKDV5CXx2Nk",
+          "mode": "list",
+          "cachedResultName": "codeops_reviews",
+          "cachedResultUrl": "/projects/KoeNU51kAokTwg1g/datatables/lrZfTlKDV5CXx2Nk"
+        },
+        "matchType": "allConditions",
+        "returnAll": true
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        896,
+        0
+      ],
+      "id": "68b0aa4a-229d-4753-a991-1488c5304c9a",
+      "name": "Retrieve All Reviews",
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "cPvx0NVW6OYJNztV",
+          "mode": "list",
+          "cachedResultName": "codeops_approvals",
+          "cachedResultUrl": "/projects/KoeNU51kAokTwg1g/datatables/cPvx0NVW6OYJNztV"
+        },
+        "matchType": "allConditions",
+        "returnAll": true
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1120,
+        0
+      ],
+      "id": "f9e81cd7-d6fe-408e-ab46-980867700eca",
+      "name": "Retrieve All Approvals",
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "ODMj8CrDY7r7koAM",
+          "mode": "list",
+          "cachedResultName": "codeops_deliveries",
+          "cachedResultUrl": "/projects/KoeNU51kAokTwg1g/datatables/ODMj8CrDY7r7koAM"
+        },
+        "matchType": "allConditions",
+        "returnAll": true
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1344,
+        0
+      ],
+      "id": "27b66a75-91c9-47ed-9088-6e0cfbeaf0b4",
+      "name": "Retrieve All Deliveries",
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "jsCode": "function getRows(node, idField) {\n  const rows = $(node).all()\n    .map(item => item.json)\n    .filter(row => Object.keys(row).length > 0);\n\n  for (const row of rows) {\n    if (!String(row[idField] ?? '').trim()) {\n      throw new Error(`Missing ${idField} in ${node}`);\n    }\n  }\n\n  return rows;\n}\n\nconst tasks = getRows('Retrieve All Tasks', 'task_id');\nconst candidates = getRows('Retrieve All Candidates', 'candidate_id');\nconst tests = getRows('Retrieve All Test Runs', 'run_id');\nconst reviews = getRows('Retrieve All Reviews', 'review_id');\nconst approvals = getRows('Retrieve All Approvals', 'approval_id');\nconst deliveries = getRows('Retrieve All Deliveries', 'delivery_id');\n\nconst round = value => Math.round(value * 100) / 100;\n\nfunction percentage(count, total) {\n  return total > 0 ? round(count / total * 100) : null;\n}\n\nfunction countBy(rows, field) {\n  const counts = new Map();\n\n  for (const row of rows) {\n    const key = String(row[field] || 'unknown');\n    counts.set(key, (counts.get(key) || 0) + 1);\n  }\n\n  return Object.fromEntries(counts);\n}\n\nfunction parseJson(value) {\n  try {\n    return typeof value === 'string'\n      ? JSON.parse(value)\n      : value;\n  } catch {\n    return null;\n  }\n}\n\nfunction suitePassed(run, field) {\n  const suite = parseJson(run[field]);\n\n  return suite?.status === 'passed'\n    && suite?.exit_code === 0;\n}\n\nconst durations = tasks\n  .map(task => task.duration_ms)\n  .filter(value =>\n    (typeof value === 'number' ||\n      (typeof value === 'string' && value.trim() !== ''))\n    && Number.isFinite(Number(value))\n    && Number(value) >= 0\n  )\n  .map(Number)\n  .sort((a, b) => a - b);\n\nconst passedRuns = tests.filter(run =>\n  run.status === 'passed' &&\n  suitePassed(run, 'generated_tests') &&\n  suitePassed(run, 'acceptance_tests')\n).length;\n\nconst generatedPassed = tests.filter(run =>\n  suitePassed(run, 'generated_tests')\n).length;\n\nconst acceptancePassed = tests.filter(run =>\n  suitePassed(run, 'acceptance_tests')\n).length;\n\nconst approved = approvals.filter(row =>\n  row.decision === 'approved'\n).length;\n\nconst rejected = approvals.filter(row =>\n  row.decision === 'rejected'\n).length;\n\nconst createdPRs = deliveries.filter(row =>\n  row.status === 'pr_created'\n);\n\nconst pendingDeliveries = deliveries.filter(row =>\n  row.status === 'branch_created'\n).length;\n\nconst repairedCandidates = candidates.filter(row =>\n  Number(row.repair_attempt) > 0\n).length;\n\nconst knownTaskIds = new Set(\n  tasks.map(row => String(row.task_id))\n);\n\nconst knownCandidateIds = new Set(\n  candidates.map(row => String(row.candidate_id))\n);\n\nconst reviewDecisionCounts = countBy(\n  approvals,\n  'review_id'\n);\n\nconst duplicateReviewDecisions = Object.entries(\n  reviewDecisionCounts\n)\n  .filter(([id, count]) => count > 1)\n  .map(([id, count]) => ({\n    review_id: id,\n    decision_count: count\n  }));\n\nreturn [{\n  json: {\n    report_type: 'codeops_operational_metrics',\n    generated_at: new Date().toISOString(),\n    scope: 'all_recorded_history',\n\n    tasks: {\n      total: tasks.length,\n      by_status: countBy(tasks, 'status'),\n      timing_samples: durations.length,\n\n      average_duration_ms: durations.length\n        ? round(\n            durations.reduce((a, b) => a + b, 0)\n            / durations.length\n          )\n        : null,\n\n      p95_duration_ms: durations.length\n        ? durations[\n            Math.ceil(durations.length * 0.95) - 1\n          ]\n        : null\n    },\n\n    candidates: {\n      total: candidates.length,\n      repaired_candidates: repairedCandidates,\n      by_status: countBy(candidates, 'status')\n    },\n\n    testing: {\n      total_runs: tests.length,\n      passed_runs: passedRuns,\n      by_status: countBy(tests, 'status'),\n\n      overall_pass_rate_pct: percentage(\n        passedRuns, tests.length\n      ),\n\n      generated_pass_rate_pct: percentage(\n        generatedPassed, tests.length\n      ),\n\n      acceptance_pass_rate_pct: percentage(\n        acceptancePassed, tests.length\n      )\n    },\n\n    code_reviews: {\n      total: reviews.length,\n      by_status: countBy(reviews, 'review_status')\n    },\n\n    human_governance: {\n      total_decisions: approvals.length,\n      approved,\n      rejected,\n      approval_rate_pct: percentage(\n        approved, approvals.length\n      )\n    },\n\n    github_delivery: {\n      total_records: deliveries.length,\n      pull_requests_created: createdPRs.length,\n      pending_reconciliation: pendingDeliveries,\n      by_status: countBy(deliveries, 'status'),\n\n      unique_delivered_candidates: new Set(\n        createdPRs.map(row => String(row.candidate_id))\n      ).size\n    },\n\n    data_quality: {\n      candidates_without_task: candidates.filter(row =>\n        !knownTaskIds.has(String(row.task_id))\n      ).length,\n\n      tests_without_candidate: tests.filter(row =>\n        !knownCandidateIds.has(String(row.candidate_id))\n      ).length,\n\n      duplicate_review_decisions:\n        duplicateReviewDecisions\n    }\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1568,
+        0
+      ],
+      "id": "b8339497-eb72-496f-a3b8-4ff11c294594",
+      "name": "Calculate Operational Metrics"
+    },
+    {
+      "parameters": {
+        "jsCode": "const m = $input.first().json;\n\nconst pct = value =>\n  value === null ? 'N/A' : `${value}%`;\n\nconst ms = value =>\n  value === null ? 'N/A' : `${value} ms`;\n\nconst report = [\n  'CODEOPS AI | OPERATIONS REPORT',\n  '================================',\n  `Generated: ${m.generated_at}`,\n  `Scope: ${m.scope}`,\n\n  '',\n  'ENGINEERING PERFORMANCE',\n  `Total tasks: ${m.tasks.total}`,\n  `Timing samples: ${m.tasks.timing_samples}`,\n  `Average task duration: ${ms(m.tasks.average_duration_ms)}`,\n  `P95 task duration: ${ms(m.tasks.p95_duration_ms)}`,\n\n  '',\n  'CODE GENERATION',\n  `Total candidates: ${m.candidates.total}`,\n  `Repaired candidates: ${m.candidates.repaired_candidates}`,\n\n  '',\n  'TESTING & VALIDATION',\n  `Total test runs: ${m.testing.total_runs}`,\n  `Passed test runs: ${m.testing.passed_runs}`,\n  `Overall pass rate: ${pct(m.testing.overall_pass_rate_pct)}`,\n  `Generated test pass rate: ${pct(m.testing.generated_pass_rate_pct)}`,\n  `Acceptance test pass rate: ${pct(m.testing.acceptance_pass_rate_pct)}`,\n\n  '',\n  'CODE REVIEW & GOVERNANCE',\n  `Code reviews: ${m.code_reviews.total}`,\n  `Human decisions: ${m.human_governance.total_decisions}`,\n  `Approved: ${m.human_governance.approved}`,\n  `Rejected: ${m.human_governance.rejected}`,\n  `Approval rate: ${pct(m.human_governance.approval_rate_pct)}`,\n\n  '',\n  'GITHUB DELIVERY',\n  `Pull requests created: ${m.github_delivery.pull_requests_created}`,\n  `Pending reconciliation: ${m.github_delivery.pending_reconciliation}`,\n  `Unique delivered candidates: ${m.github_delivery.unique_delivered_candidates}`,\n\n  '',\n  'DATA QUALITY',\n  `Candidates without task: ${m.data_quality.candidates_without_task}`,\n  `Tests without candidate: ${m.data_quality.tests_without_candidate}`,\n  `Reviews with multiple decisions: ${m.data_quality.duplicate_review_decisions.length}`\n].join('\\n');\n\nreturn [{\n  json: {\n    status: 'report_generated',\n    report,\n    metrics: m\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1792,
+        0
+      ],
+      "id": "f4d1af0a-f452-48a3-910c-0a44e23ac44a",
+      "name": "Build Operations Report"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Retrieve All Tasks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Retrieve All Tasks": {
+      "main": [
+        [
+          {
+            "node": "Retrieve All Candidates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Retrieve All Candidates": {
+      "main": [
+        [
+          {
+            "node": "Retrieve All Test Runs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Retrieve All Test Runs": {
+      "main": [
+        [
+          {
+            "node": "Retrieve All Reviews",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Retrieve All Reviews": {
+      "main": [
+        [
+          {
+            "node": "Retrieve All Approvals",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Retrieve All Approvals": {
+      "main": [
+        [
+          {
+            "node": "Retrieve All Deliveries",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Retrieve All Deliveries": {
+      "main": [
+        [
+          {
+            "node": "Calculate Operational Metrics",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calculate Operational Metrics": {
+      "main": [
+        [
+          {
+            "node": "Build Operations Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "5ea73e21-1190-4f26-9b9d-7eb94b0b9729",
+  "nodeGroups": [],
+  "id": "XbuKLBrDg76p8xia",
+  "tags": []
+}

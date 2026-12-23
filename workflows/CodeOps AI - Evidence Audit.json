@@ -1,0 +1,262 @@
+{
+  "name": "CodeOps AI - Evidence Audit",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "a6ca227e-52cf-48c1-b496-4abd22ac5027",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "elJmg6YGiJTOUGa5",
+          "mode": "list",
+          "cachedResultName": "codeops_tasks",
+          "cachedResultUrl": "/projects/KoeNU51kAokTwg1g/datatables/elJmg6YGiJTOUGa5"
+        },
+        "matchType": "allConditions",
+        "returnAll": true
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        224,
+        0
+      ],
+      "id": "db28e350-9689-4453-a189-ff7a2b0b9263",
+      "name": "Retrieve All Tasks",
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "CS90w0KKTmkv544p",
+          "mode": "list",
+          "cachedResultName": "codeops_candidates",
+          "cachedResultUrl": "/projects/KoeNU51kAokTwg1g/datatables/CS90w0KKTmkv544p"
+        },
+        "matchType": "allConditions",
+        "returnAll": true
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        448,
+        0
+      ],
+      "id": "2918fcfe-9989-4b29-8676-1e7e32ca853b",
+      "name": "Retrieve All Candidates",
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "RqbfSSqnUfZSQ7tN",
+          "mode": "list",
+          "cachedResultName": "codeops_test_runs",
+          "cachedResultUrl": "/projects/KoeNU51kAokTwg1g/datatables/RqbfSSqnUfZSQ7tN"
+        },
+        "matchType": "allConditions",
+        "returnAll": true
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        672,
+        0
+      ],
+      "id": "6e657234-69b9-4521-831e-2788db24f506",
+      "name": "Retrieve All Test Runs",
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "lrZfTlKDV5CXx2Nk",
+          "mode": "list",
+          "cachedResultName": "codeops_reviews",
+          "cachedResultUrl": "/projects/KoeNU51kAokTwg1g/datatables/lrZfTlKDV5CXx2Nk"
+        },
+        "matchType": "allConditions",
+        "returnAll": true
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        896,
+        0
+      ],
+      "id": "05a8533b-a1f2-412d-82c3-793ded36c5a5",
+      "name": "Retrieve All Reviews",
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "cPvx0NVW6OYJNztV",
+          "mode": "list",
+          "cachedResultName": "codeops_approvals",
+          "cachedResultUrl": "/projects/KoeNU51kAokTwg1g/datatables/cPvx0NVW6OYJNztV"
+        },
+        "matchType": "allConditions",
+        "returnAll": true
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1120,
+        0
+      ],
+      "id": "1d1edae6-f069-416a-96e0-10d82624f764",
+      "name": "Retrieve All Approvals",
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "ODMj8CrDY7r7koAM",
+          "mode": "list",
+          "cachedResultName": "codeops_deliveries",
+          "cachedResultUrl": "/projects/KoeNU51kAokTwg1g/datatables/ODMj8CrDY7r7koAM"
+        },
+        "matchType": "allConditions",
+        "returnAll": true
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1344,
+        0
+      ],
+      "id": "fc2fcf35-6f24-4b1c-9f00-237d2e666332",
+      "name": "Retrieve All Deliveries",
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "jsCode": "function rows(name) {\n  return $(name).all()\n    .map(item => item.json)\n    .filter(row => Object.keys(row).length > 0);\n}\n\nconst tasks = rows('Retrieve All Tasks');\nconst candidates = rows('Retrieve All Candidates');\nconst runs = rows('Retrieve All Test Runs');\nconst reviews = rows('Retrieve All Reviews');\nconst approvals = rows('Retrieve All Approvals');\nconst deliveries = rows('Retrieve All Deliveries');\n\nconst repository = 'jonathanprogram2/codeops-lab';\n\nconst same = (a, b) =>\n  a != null && b != null && String(a) === String(b);\n\nconst lower = value =>\n  String(value ?? '').toLowerCase();\n\nfunction parse(value) {\n  try {\n    return typeof value === 'string'\n      ? JSON.parse(value)\n      : value;\n  } catch {\n    return null;\n  }\n}\n\nfunction findOne(records, field, id) {\n  const matches = records.filter(row =>\n    same(row[field], id)\n  );\n\n  return matches.length === 1 ? matches[0] : null;\n}\n\nfunction filesKey(value) {\n  const files = parse(value);\n\n  if (!Array.isArray(files) || files.length !== 2) {\n    return null;\n  }\n\n  const allowed = ['solution.py', 'test_solution.py'];\n\n  if (!allowed.every(path =>\n    files.filter(file => file?.path === path).length === 1\n  )) {\n    return null;\n  }\n\n  if (files.some(file =>\n    typeof file.content !== 'string' ||\n    !file.content.trim()\n  )) {\n    return null;\n  }\n\n  return JSON.stringify(\n    allowed.map(path => ({\n      path,\n      content: files.find(file => file.path === path).content\n    }))\n  );\n}\n\nfunction emptyFindings(value) {\n  const findings = parse(value);\n  return Array.isArray(findings) && findings.length === 0;\n}\n\nfunction suitePassed(value) {\n  const suite = parse(value);\n\n  return suite?.status === 'passed' &&\n    suite?.exit_code === 0;\n}\n\nfunction audit(chain) {\n  const { delivery: d, approval: a, review: r,\n    run: t, candidate: c, task } = chain;\n\n  const issues = [];\n\n  function check(condition, issue) {\n    if (!condition) issues.push(issue);\n  }\n\n  if (!a || !r || !t || !c || !task) {\n    return ['missing_or_ambiguous_evidence'];\n  }\n\n  check(d.status === 'pr_created',\n    'delivery_not_completed');\n\n  check(a.decision === 'approved',\n    'approval_not_valid');\n\n  check(r.review_status === 'human_review_required',\n    'review_status_invalid');\n\n  check(c.status === 'schema_validated',\n    'candidate_status_invalid');\n\n  check(\n    same(d.approval_id, a.approval_id) &&\n    same(d.review_id, a.review_id) &&\n    same(d.review_id, r.review_id),\n    'approval_review_mismatch'\n  );\n\n  check(\n    same(d.candidate_id, c.candidate_id) &&\n    same(d.candidate_id, a.candidate_id) &&\n    same(d.candidate_id, r.candidate_id) &&\n    same(d.candidate_id, t.candidate_id),\n    'candidate_link_mismatch'\n  );\n\n  check(\n    same(d.run_id, a.run_id) &&\n    same(d.run_id, r.run_id) &&\n    same(d.run_id, t.run_id),\n    'test_run_mismatch'\n  );\n\n  check(same(c.task_id, task.task_id),\n    'task_link_mismatch');\n\n  check(\n    t.status === 'passed' &&\n    suitePassed(t.generated_tests) &&\n    suitePassed(t.acceptance_tests),\n    'test_evidence_failed'\n  );\n\n  check(\n    t.acceptance_profile === 'normalize_model_name-v1',\n    'acceptance_profile_mismatch'\n  );\n\n  check(\n    emptyFindings(r.static_findings) &&\n    emptyFindings(r.ai_findings),\n    'review_findings_present'\n  );\n\n  const snapshot = filesKey(c.files_json);\n\n  check(\n    snapshot !== null &&\n    snapshot === filesKey(t.tested_files_json) &&\n    snapshot === filesKey(r.reviewed_files_json) &&\n    snapshot === filesKey(a.reviewed_files_json),\n    'file_snapshot_mismatch'\n  );\n\n  check(\n    lower(d.repository) === repository &&\n    lower(a.target_owner + '/' + a.target_repo) === repository,\n    'repository_mismatch'\n  );\n\n  const expectedBranch =\n    `codeops/candidate-${d.candidate_id}-approval-${d.approval_id}`;\n\n  check(\n    d.branch === expectedBranch &&\n    a.target_branch === expectedBranch,\n    'branch_mismatch'\n  );\n\n  check(/^[a-f0-9]{40}$/i.test(d.commit_sha ?? ''),\n    'invalid_commit_sha');\n\n  const pr = Number(d.pull_request_number);\n\n  check(\n    Number.isInteger(pr) && pr > 0 &&\n    lower(d.pull_request_url) ===\n      `https://github.com/${repository}/pull/${pr}`,\n    'invalid_pull_request_reference'\n  );\n\n  return issues;\n}\n\nconst results = deliveries.map(delivery => {\n  const candidate = findOne(\n    candidates, 'candidate_id', delivery.candidate_id\n  );\n\n  const chain = {\n    delivery,\n    candidate,\n    approval: findOne(\n      approvals, 'approval_id', delivery.approval_id\n    ),\n    review: findOne(\n      reviews, 'review_id', delivery.review_id\n    ),\n    run: findOne(\n      runs, 'run_id', delivery.run_id\n    ),\n    task: findOne(\n      tasks, 'task_id', candidate?.task_id\n    )\n  };\n\n  const issues = audit(chain);\n\n  return { chain, issues };\n});\n\n// Run negative regression tests without changing stored data.\n\nconst baseline = results.find(\n  result => result.issues.length === 0\n);\n\nconst scenarios = [\n  {\n    name: 'Reject an unapproved delivery',\n    expected: 'approval_not_valid',\n    mutate: x => {\n      x.approval.decision = 'rejected';\n    }\n  },\n  {\n    name: 'Detect failed acceptance tests',\n    expected: 'test_evidence_failed',\n    mutate: x => {\n      x.run.acceptance_tests = JSON.stringify({\n        status: 'failed',\n        exit_code: 1\n      });\n    }\n  },\n  {\n    name: 'Detect code review findings',\n    expected: 'review_findings_present',\n    mutate: x => {\n      x.review.ai_findings = JSON.stringify([\n        { severity: 'high' }\n      ]);\n    }\n  },\n  {\n    name: 'Detect modified candidate code',\n    expected: 'file_snapshot_mismatch',\n    mutate: x => {\n      const files = parse(x.candidate.files_json);\n      files[0].content += '\\n# modified after review';\n      x.candidate.files_json = JSON.stringify(files);\n    }\n  },\n  {\n    name: 'Detect mismatched test evidence',\n    expected: 'test_run_mismatch',\n    mutate: x => {\n      x.review.run_id = 'invalid-run';\n    }\n  },\n  {\n    name: 'Detect incorrect repository',\n    expected: 'repository_mismatch',\n    mutate: x => {\n      x.delivery.repository = 'example/wrong-repo';\n    }\n  },\n  {\n    name: 'Detect invalid commit SHA',\n    expected: 'invalid_commit_sha',\n    mutate: x => {\n      x.delivery.commit_sha = 'invalid';\n    }\n  }\n];\n\nconst regressionTests = baseline\n  ? scenarios.map(scenario => {\n      const copy = JSON.parse(\n        JSON.stringify(baseline.chain)\n      );\n\n      scenario.mutate(copy);\n\n      const detected = audit(copy);\n\n      return {\n        scenario: scenario.name,\n        expected: scenario.expected,\n        result: detected.includes(scenario.expected)\n          ? 'passed'\n          : 'failed'\n      };\n    })\n  : [];\n\nconst passed = results.filter(\n  result => result.issues.length === 0\n).length;\n\nconst regressionPassed = regressionTests.filter(\n  test => test.result === 'passed'\n).length;\n\nconst candidateIds = deliveries.map(\n  row => String(row.candidate_id)\n);\n\nconst duplicateDeliveries = [\n  ...new Set(candidateIds.filter(\n    (id, i) => candidateIds.indexOf(id) !== i\n  ))\n];\n\nreturn [{\n  json: {\n    audit_status:\n      deliveries.length > 0 &&\n      passed === deliveries.length &&\n      duplicateDeliveries.length === 0 &&\n      regressionPassed === scenarios.length\n        ? 'passed'\n        : 'attention_required',\n\n    audited_at: new Date().toISOString(),\n\n    total_deliveries: deliveries.length,\n    verified_deliveries: passed,\n    flagged_deliveries: deliveries.length - passed,\n\n    duplicate_delivery_candidates:\n      duplicateDeliveries,\n\n    delivery_results: results.map(result => ({\n      delivery_id: result.chain.delivery.delivery_id,\n      candidate_id: result.chain.delivery.candidate_id,\n      pull_request_number:\n        result.chain.delivery.pull_request_number,\n      status: result.issues.length === 0\n        ? 'verified'\n        : 'flagged',\n      issues: result.issues\n    })),\n\n    regression: {\n      total: regressionTests.length,\n      passed: regressionPassed,\n      failed: regressionTests.length - regressionPassed,\n      results: regressionTests\n    }\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1568,
+        0
+      ],
+      "id": "02f2a2a1-2c5e-4ed8-aa81-505074ee5c49",
+      "name": "Audit Delivery Evidence"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Retrieve All Tasks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Retrieve All Tasks": {
+      "main": [
+        [
+          {
+            "node": "Retrieve All Candidates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Retrieve All Candidates": {
+      "main": [
+        [
+          {
+            "node": "Retrieve All Test Runs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Retrieve All Test Runs": {
+      "main": [
+        [
+          {
+            "node": "Retrieve All Reviews",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Retrieve All Reviews": {
+      "main": [
+        [
+          {
+            "node": "Retrieve All Approvals",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Retrieve All Approvals": {
+      "main": [
+        [
+          {
+            "node": "Retrieve All Deliveries",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Retrieve All Deliveries": {
+      "main": [
+        [
+          {
+            "node": "Audit Delivery Evidence",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "22690560-8d04-4607-be98-e75b76ce563a",
+  "nodeGroups": [],
+  "id": "ahTeIwqlMTXLwFdT",
+  "tags": []
+}

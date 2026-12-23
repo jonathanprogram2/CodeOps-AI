@@ -1,0 +1,70 @@
+[
+  {
+    "status": "report_generated",
+    "report": "CODEOPS AI | OPERATIONS REPORT\n================================\nGenerated: 2026-12-22T20:51:53.586Z\nScope: all_recorded_history\n\nENGINEERING PERFORMANCE\nTotal tasks: 3\nTiming samples: 3\nAverage task duration: 94326 ms\nP95 task duration: 146841 ms\n\nCODE GENERATION\nTotal candidates: 6\nRepaired candidates: 4\n\nTESTING & VALIDATION\nTotal test runs: 12\nPassed test runs: 9\nOverall pass rate: 75%\nGenerated test pass rate: 75%\nAcceptance test pass rate: 91.67%\n\nCODE REVIEW & GOVERNANCE\nCode reviews: 5\nHuman decisions: 5\nApproved: 4\nRejected: 1\nApproval rate: 80%\n\nGITHUB DELIVERY\nPull requests created: 3\nPending reconciliation: 0\nUnique delivered candidates: 3\n\nDATA QUALITY\nCandidates without task: 0\nTests without candidate: 0\nReviews with multiple decisions: 1",
+    "metrics": {
+      "report_type": "codeops_operational_metrics",
+      "generated_at": "2026-12-22T20:51:53.586Z",
+      "scope": "all_recorded_history",
+      "tasks": {
+        "total": 3,
+        "by_status": {
+          "response_generated": 3
+        },
+        "timing_samples": 3,
+        "average_duration_ms": 94326,
+        "p95_duration_ms": 146841
+      },
+      "candidates": {
+        "total": 6,
+        "repaired_candidates": 4,
+        "by_status": {
+          "schema_validated": 6
+        }
+      },
+      "testing": {
+        "total_runs": 12,
+        "passed_runs": 9,
+        "by_status": {
+          "runner_error": 1,
+          "failed": 2,
+          "passed": 9
+        },
+        "overall_pass_rate_pct": 75,
+        "generated_pass_rate_pct": 75,
+        "acceptance_pass_rate_pct": 91.67
+      },
+      "code_reviews": {
+        "total": 5,
+        "by_status": {
+          "human_review_required": 5
+        }
+      },
+      "human_governance": {
+        "total_decisions": 5,
+        "approved": 4,
+        "rejected": 1,
+        "approval_rate_pct": 80
+      },
+      "github_delivery": {
+        "total_records": 3,
+        "pull_requests_created": 3,
+        "pending_reconciliation": 0,
+        "by_status": {
+          "pr_created": 3
+        },
+        "unique_delivered_candidates": 3
+      },
+      "data_quality": {
+        "candidates_without_task": 0,
+        "tests_without_candidate": 0,
+        "duplicate_review_decisions": [
+          {
+            "review_id": "49",
+            "decision_count": 2
+          }
+        ]
+      }
+    }
+  }
+]

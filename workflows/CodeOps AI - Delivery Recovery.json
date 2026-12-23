@@ -1,0 +1,308 @@
+{
+  "name": "CodeOps AI - Delivery Recovery",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "7b26580f-1a46-416c-a40f-2543d5fc2976",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "ODMj8CrDY7r7koAM",
+          "mode": "list",
+          "cachedResultName": "codeops_deliveries",
+          "cachedResultUrl": "/projects/KoeNU51kAokTwg1g/datatables/ODMj8CrDY7r7koAM"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "delivery_id",
+              "keyValue": "54"
+            }
+          ]
+        },
+        "limit": 2
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        224,
+        0
+      ],
+      "id": "8b92668e-c199-4f76-801e-34122df3d98e",
+      "name": "Retrieve Pending Delivery",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "url": "https://api.github.com/repos/jonathanprogram2/CodeOps-Lab/pulls/1",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "X-GitHub-Api-Version",
+              "value": "2026-03-10"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        448,
+        0
+      ],
+      "id": "c800c899-ff37-44bc-985a-4cee06c2ed31",
+      "name": "Retrieve Existing Pull Request"
+    },
+    {
+      "parameters": {
+        "jsCode": "const records = $('Retrieve Pending Delivery').all();\nconst responses = $input.all();\n\nif (records.length !== 1 || responses.length !== 1) {\n  throw new Error('Expected exactly one delivery and pull request.');\n}\n\nconst record = records[0].json;\nconst pr = responses[0].json;\n\nconst expectedRepo = 'jonathanprogram2/codeops-lab';\nconst expectedBranch = 'codeops/candidate-40-approval-51';\n\nconst checks = {\n  delivery_id: String(record.delivery_id) === '54',\n\n  approval_id: String(record.approval_id) === '51',\n\n  candidate_id: String(record.candidate_id) === '40',\n\n  review_id: String(record.review_id) === '49',\n\n  run_id: String(record.run_id) === '48',\n\n  pending_status: record.status === 'branch_created',\n\n  stored_repository:\n    String(record.repository ?? '').toLowerCase()\n    === expectedRepo,\n\n  stored_branch: record.branch === expectedBranch,\n\n  pull_request_number: pr.number === 1,\n\n  pull_request_state: pr.state === 'open',\n\n  draft_status: pr.draft === false,\n\n  base_repository:\n    String(pr.base?.repo?.full_name ?? '').toLowerCase()\n    === expectedRepo,\n\n  head_repository:\n    String(pr.head?.repo?.full_name ?? '').toLowerCase()\n    === expectedRepo,\n\n  base_branch: pr.base?.ref === 'main',\n\n  head_branch: pr.head?.ref === expectedBranch,\n\n  commit_sha:\n    typeof record.commit_sha === 'string' &&\n    /^[a-f0-9]{40}$/i.test(record.commit_sha) &&\n    pr.head?.sha === record.commit_sha,\n\n  pull_request_url:\n    String(pr.html_url ?? '').toLowerCase() ===\n    'https://github.com/jonathanprogram2/codeops-lab/pull/1'\n};\n\nconst failures = Object.entries(checks)\n  .filter(([name, passed]) => !passed)\n  .map(([name]) => name);\n\nif (failures.length > 0) {\n  throw new Error(\n    'Delivery reconciliation failed: ' +\n    failures.join(', ')\n  );\n}\n\nreturn [{\n  json: {\n    delivery_id: record.delivery_id,\n    pull_request_number: pr.number,\n    pull_request_url: pr.html_url,\n    status: 'pr_created'\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        0
+      ],
+      "id": "d29b883f-79ef-4c66-88c3-69dc67f631f5",
+      "name": "Verify Existing Delivery"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "ODMj8CrDY7r7koAM",
+          "mode": "list",
+          "cachedResultName": "codeops_deliveries",
+          "cachedResultUrl": "/projects/KoeNU51kAokTwg1g/datatables/ODMj8CrDY7r7koAM"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "delivery_id",
+              "keyValue": "={{ $json.delivery_id }}"
+            },
+            {
+              "keyName": "status",
+              "keyValue": "branch_created"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "delivery_id",
+              "displayName": "delivery_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "approval_id",
+              "displayName": "approval_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "candidate_id",
+              "displayName": "candidate_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "review_id",
+              "displayName": "review_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "run_id",
+              "displayName": "run_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "repository",
+              "displayName": "repository",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "branch",
+              "displayName": "branch",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "commit_sha",
+              "displayName": "commit_sha",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "pull_request_number",
+              "displayName": "pull_request_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "pull_request_url",
+              "displayName": "pull_request_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        896,
+        0
+      ],
+      "id": "9c431fbe-9b51-4678-92ea-8e1703666e65",
+      "name": "Reconcile Delivery Record"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Retrieve Pending Delivery",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Retrieve Pending Delivery": {
+      "main": [
+        [
+          {
+            "node": "Retrieve Existing Pull Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Retrieve Existing Pull Request": {
+      "main": [
+        [
+          {
+            "node": "Verify Existing Delivery",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify Existing Delivery": {
+      "main": [
+        [
+          {
+            "node": "Reconcile Delivery Record",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "e06f0ef6-a47e-4a85-8b67-8d41c36d423e",
+  "nodeGroups": [],
+  "id": "zLS5oNsmzq2tkLuv",
+  "tags": []
+}

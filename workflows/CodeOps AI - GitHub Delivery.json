@@ -1,0 +1,1179 @@
+{
+  "name": "CodeOps AI - GitHub Delivery",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -272,
+        0
+      ],
+      "id": "fbf2afe1-fca3-40b3-80e2-e89a3f758123",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e189140f-8656-433b-b75c-34735f63b80a",
+              "name": "approval_id",
+              "value": "={{ $json.approval_id }}",
+              "type": "string"
+            },
+            {
+              "id": "40dfd766-7336-434f-be4a-cf3c1375133f",
+              "name": "pr_mode",
+              "value": "={{ $json.pr_mode }}",
+              "type": "string"
+            },
+            {
+              "id": "849e50a8-8ea5-462b-9385-148055edee14",
+              "name": "confirmation",
+              "value": "={{ $json.confirmation }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        224,
+        0
+      ],
+      "id": "319264b9-7d24-4fcd-8b7d-8812e76660b2",
+      "name": "Select Approved Delivery"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "cPvx0NVW6OYJNztV",
+          "mode": "list",
+          "cachedResultName": "codeops_approvals",
+          "cachedResultUrl": "/projects/KoeNU51kAokTwg1g/datatables/cPvx0NVW6OYJNztV"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "approval_id",
+              "keyValue": "={{ $json.approval_id }}"
+            },
+            {
+              "keyName": "decision",
+              "keyValue": "approved"
+            }
+          ]
+        },
+        "limit": 2
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        448,
+        0
+      ],
+      "id": "1d11b76a-e722-4a4a-859e-9de511d6eca8",
+      "name": "Retrieve Approval Record",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const request = $(\"Select Approved Delivery\")\n  .first().json;\n\nconst items = $input.all();\nconst approval = items[0]?.json ?? {};\n\nconst approvalId = String(\n  request.approval_id ?? \"\"\n);\n\nconst mode = String(request.pr_mode ?? \"\");\n\nif (\n  items.length !== 1 ||\n  String(approval.approval_id ?? \"\") !== approvalId ||\n  approval.decision !== \"approved\"\n) {\n  throw new Error(\"Valid approved record required.\");\n}\n\nif (![\"draft\", \"standard\"].includes(mode)) {\n  throw new Error(\"Invalid pull request mode.\");\n}\n\nconst expected =\n  `DELIVER APPROVAL ${approvalId} AS ${mode.toUpperCase()} PR`;\n\nif (request.confirmation !== expected) {\n  throw new Error(\"Delivery confirmation mismatch.\");\n}\n\nif (\n  approval.target_owner !== \"jonathanprogram2\" ||\n  approval.target_repo !== \"codeops-lab\"\n) {\n  throw new Error(\"Unauthorized target repository.\");\n}\n\nconst candidateId = String(approval.candidate_id);\n\nif (\n  !/^\\d+$/.test(candidateId) ||\n  !/^\\d+$/.test(approvalId)\n) {\n  throw new Error(\"Invalid record identifiers.\");\n}\n\nconst expectedBranch =\n  `codeops/candidate-${candidateId}-approval-${approvalId}`;\n\nif (approval.target_branch !== expectedBranch) {\n  throw new Error(\"Unauthorized branch name.\");\n}\n\nreturn [\n  {\n    json: {\n      ...approval,\n      pr_mode: mode\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        0
+      ],
+      "id": "b66bf458-a822-4cf6-892a-7e1e44693cc8",
+      "name": "Validate Delivery Approval"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "lrZfTlKDV5CXx2Nk",
+          "mode": "list",
+          "cachedResultName": "codeops_reviews",
+          "cachedResultUrl": "/projects/KoeNU51kAokTwg1g/datatables/lrZfTlKDV5CXx2Nk"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "review_id",
+              "keyValue": "={{ $('Validate Delivery Approval').first().json.review_id }}"
+            },
+            {
+              "keyName": "review_status",
+              "keyValue": "human_review_required"
+            }
+          ]
+        },
+        "limit": 2
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        896,
+        0
+      ],
+      "id": "ef6e5892-2493-44e1-ac09-9ee6e9a76158",
+      "name": "Retrieve Delivery Review",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "RqbfSSqnUfZSQ7tN",
+          "mode": "list",
+          "cachedResultName": "codeops_test_runs",
+          "cachedResultUrl": "/projects/KoeNU51kAokTwg1g/datatables/RqbfSSqnUfZSQ7tN"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "run_id",
+              "keyValue": "={{ $('Validate Delivery Approval').first().json.run_id }}"
+            },
+            {
+              "keyName": "status",
+              "keyValue": "passed"
+            }
+          ]
+        },
+        "limit": 2
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1120,
+        0
+      ],
+      "id": "b77bcafa-8f34-4f93-9c71-89e83565d898",
+      "name": "Retrieve Delivery Test Run",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "CS90w0KKTmkv544p",
+          "mode": "list",
+          "cachedResultName": "codeops_candidates",
+          "cachedResultUrl": "/projects/KoeNU51kAokTwg1g/datatables/CS90w0KKTmkv544p"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "candidate_id",
+              "keyValue": "={{ $('Validate Delivery Approval').first().json.candidate_id }}"
+            },
+            {
+              "keyName": "status",
+              "keyValue": "schema_validated"
+            }
+          ]
+        },
+        "limit": 2
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1344,
+        0
+      ],
+      "id": "1ec81f8f-999e-4069-9170-78d39f10126a",
+      "name": "Retrieve Delivery Candidate",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const approval = $(\"Validate Delivery Approval\")\n  .first().json;\n\nconst reviews = $(\"Retrieve Delivery Review\").all();\nconst runs = $(\"Retrieve Delivery Test Run\").all();\nconst candidates = $input.all();\n\nif (\n  reviews.length !== 1 ||\n  runs.length !== 1 ||\n  candidates.length !== 1\n) {\n  throw new Error(\"Ambiguous delivery evidence.\");\n}\n\nconst review = reviews[0].json;\nconst run = runs[0].json;\nconst candidate = candidates[0].json;\n\nif (\n  String(review.review_id) !== String(approval.review_id) ||\n  String(review.run_id) !== String(approval.run_id) ||\n  String(review.candidate_id) !== String(approval.candidate_id) ||\n  String(run.run_id) !== String(approval.run_id) ||\n  String(run.candidate_id) !== String(approval.candidate_id) ||\n  String(candidate.candidate_id) !== String(approval.candidate_id)\n) {\n  throw new Error(\"Delivery evidence ID mismatch.\");\n}\n\nif (\n  review.review_status !== \"human_review_required\" ||\n  run.status !== \"passed\" ||\n  candidate.status !== \"schema_validated\" ||\n  run.acceptance_profile !== \"normalize_model_name-v1\"\n) {\n  throw new Error(\"Delivery quality gate failed.\");\n}\n\nconst generated = JSON.parse(run.generated_tests);\nconst acceptance = JSON.parse(run.acceptance_tests);\n\nconst staticFindings = JSON.parse(review.static_findings);\nconst aiFindings = JSON.parse(review.ai_findings);\n\nif (\n  generated.status !== \"passed\" ||\n  acceptance.status !== \"passed\" ||\n  generated.exit_code !== 0 ||\n  acceptance.exit_code !== 0 ||\n  !Array.isArray(staticFindings) ||\n  !Array.isArray(aiFindings) ||\n  staticFindings.length !== 0 ||\n  aiFindings.length !== 0\n) {\n  throw new Error(\"Unresolved delivery concerns.\");\n}\n\nconst snapshot = approval.reviewed_files_json;\n\nif (\n  !snapshot ||\n  snapshot !== review.reviewed_files_json ||\n  snapshot !== run.tested_files_json ||\n  snapshot !== candidate.files_json\n) {\n  throw new Error(\"Approved files have changed.\");\n}\n\nconst files = JSON.parse(snapshot);\n\nif (\n  !Array.isArray(files) ||\n  files.length !== 2 ||\n  !files.some(f => f.path === \"solution.py\") ||\n  !files.some(f => f.path === \"test_solution.py\") ||\n  files.some(f =>\n    typeof f.content !== \"string\" ||\n    !f.content.trim() ||\n    f.content.length > 10000\n  )\n) {\n  throw new Error(\"Unexpected delivery files.\");\n}\n\nconst prefix =\n  `labs/normalize_model_name/candidate-${approval.candidate_id}`;\n\nconst tree = files.map(file => ({\n  path: `${prefix}/${file.path}`,\n  mode: \"100644\",\n  type: \"blob\",\n  content: file.content\n}));\n\nreturn [\n  {\n    json: {\n      delivery_id: String($execution.id),\n      approval_id: String(approval.approval_id),\n      candidate_id: String(approval.candidate_id),\n      review_id: String(approval.review_id),\n      run_id: String(approval.run_id),\n      repository: \"jonathanprogram2/codeops-lab\",\n      branch: approval.target_branch,\n      pr_mode: approval.pr_mode,\n      prefix,\n      tree\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1568,
+        0
+      ],
+      "id": "380588f1-ef6f-4b7e-847d-81cf52f49695",
+      "name": "Validate Delivery Evidence"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "ODMj8CrDY7r7koAM",
+          "mode": "list",
+          "cachedResultName": "codeops_deliveries",
+          "cachedResultUrl": "/projects/KoeNU51kAokTwg1g/datatables/ODMj8CrDY7r7koAM"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "approval_id",
+              "keyValue": "={{ $json.approval_id }}"
+            },
+            {
+              "keyName": "candidate_id",
+              "keyValue": "={{ $json.candidate_id }}"
+            }
+          ]
+        },
+        "limit": 2
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1792,
+        0
+      ],
+      "id": "c77318ef-30a5-4fba-a35b-bc28251de8af",
+      "name": "Check Existing Delivery",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const plan = $('Validate Delivery Evidence').first().json;\nconst items = $input.all();\n\nconst noExistingDelivery =\n  items.length === 1 &&\n  Object.keys(items[0].json).length === 0;\n\nif (!noExistingDelivery) {\n  throw new Error(\n    'Delivery blocked: this approval or candidate ' +\n    'already has an existing delivery record. ' +\n    'Inspect the record before proceeding.'\n  );\n}\n\nreturn [{\n  json: plan\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2016,
+        0
+      ],
+      "id": "496dc50b-4fb8-4011-a967-3a0310f011ed",
+      "name": "Require New Delivery"
+    },
+    {
+      "parameters": {
+        "url": "https://api.github.com/repos/jonathanprogram2/CodeOps-Lab",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "X-GitHub-Api-Version",
+              "value": "2026-03-10"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        2240,
+        0
+      ],
+      "id": "9948f8f7-8ff6-488e-99c1-f8d47146a25b",
+      "name": "Get Lab Repository"
+    },
+    {
+      "parameters": {
+        "jsCode": "const repo = $input.first().json;\n\nif (\n  repo.full_name !== \"jonathanprogram2/CodeOps-Lab\" ||\n  repo.private !== true ||\n  repo.default_branch !== \"main\" ||\n  repo.archived === true\n) {\n  throw new Error(\"Repository is not an authorized lab.\");\n}\n\nreturn [{ json: repo }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2464,
+        0
+      ],
+      "id": "d0d76757-d6a6-40ef-a7d9-d1922cddc109",
+      "name": "Verify Lab Repository"
+    },
+    {
+      "parameters": {
+        "url": "https://api.github.com/repos/jonathanprogram2/CodeOps-Lab/git/ref/heads/main",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "X-GitHub-Api-Version",
+              "value": "2026-03-10"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        2688,
+        0
+      ],
+      "id": "d5b3d8cd-f377-4ac3-aa0e-ad947db546e0",
+      "name": "Get Base Reference"
+    },
+    {
+      "parameters": {
+        "url": "={{ 'https://api.github.com/repos/jonathanprogram2/CodeOps-Lab/git/commits/' + $json.object.sha }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "X-GitHub-Api-Version",
+              "value": "2026-03-10"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        2912,
+        0
+      ],
+      "id": "eb9a346e-8bbe-4543-9616-a6be80225dfc",
+      "name": "Get Base Commit"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.github.com/repos/jonathanprogram2/CodeOps-Lab/git/trees",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "X-GitHub-Api-Version",
+              "value": "2026-03-10"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\n  base_tree: $json.tree.sha,\n  tree: $(\"Validate Delivery Evidence\").first().json.tree\n}) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        3136,
+        0
+      ],
+      "id": "2166f68c-25df-41e3-ba5f-002be13f0bde",
+      "name": "Create Git Tree"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.github.com/repos/jonathanprogram2/CodeOps-Lab/git/commits",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "X-GitHub-Api-Version",
+              "value": "2026-03-10"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\n  message: \"CodeOps AI: deliver approved candidate \" +\n    $(\"Validate Delivery Evidence\").first().json.candidate_id,\n  tree: $json.sha,\n  parents: [\n    $(\"Get Base Commit\").first().json.sha\n  ]\n}) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        3360,
+        0
+      ],
+      "id": "c93a429e-f74b-48c1-bcf1-c34baf2f2c12",
+      "name": "Create Git Commit"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.github.com/repos/jonathanprogram2/CodeOps-Lab/git/refs",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "X-GitHub-Api-Version",
+              "value": "2026-03-10"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\n  ref: \"refs/heads/\" +\n    $(\"Validate Delivery Evidence\").first().json.branch,\n  sha: $json.sha\n}) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        3584,
+        0
+      ],
+      "id": "95007a4c-0fbb-4674-b3af-2ca5fd37c175",
+      "name": "Create Approval Branch"
+    },
+    {
+      "parameters": {
+        "jsCode": "const ref = $input.first().json;\n\nconst plan = $(\"Validate Delivery Evidence\")\n  .first().json;\n\nconst commit = $(\"Create Git Commit\")\n  .first().json;\n\nif (\n  ref.ref !== `refs/heads/${plan.branch}` ||\n  ref.object?.sha !== commit.sha\n) {\n  throw new Error(\"Created branch verification failed.\");\n}\n\nreturn [\n  {\n    json: {\n      delivery_id: plan.delivery_id,\n      approval_id: plan.approval_id,\n      candidate_id: plan.candidate_id,\n      review_id: plan.review_id,\n      run_id: plan.run_id,\n      repository: plan.repository,\n      branch: plan.branch,\n      commit_sha: commit.sha,\n      status: \"branch_created\",\n      created_at: new Date().toISOString()\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3808,
+        0
+      ],
+      "id": "0692caa1-eea4-41d6-8e77-953d0795a40d",
+      "name": "Build Branch Delivery Record"
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "ODMj8CrDY7r7koAM",
+          "mode": "list",
+          "cachedResultName": "codeops_deliveries",
+          "cachedResultUrl": "/projects/KoeNU51kAokTwg1g/datatables/ODMj8CrDY7r7koAM"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "delivery_id",
+              "displayName": "delivery_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "approval_id",
+              "displayName": "approval_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "candidate_id",
+              "displayName": "candidate_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "review_id",
+              "displayName": "review_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "run_id",
+              "displayName": "run_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "repository",
+              "displayName": "repository",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "branch",
+              "displayName": "branch",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "commit_sha",
+              "displayName": "commit_sha",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "pull_request_number",
+              "displayName": "pull_request_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "pull_request_url",
+              "displayName": "pull_request_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        4032,
+        0
+      ],
+      "id": "93d83dac-2714-4ea3-a653-e7552d7de5c0",
+      "name": "Store Branch Delivery"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.github.com/repos/jonathanprogram2/CodeOps-Lab/pulls",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "X-GitHub-Api-Version",
+              "value": "2026-03-10"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\n  title: \"CodeOps AI - Approved Candidate \" +\n    $(\"Validate Delivery Evidence\").first().json.candidate_id,\n\n  head: $json.branch,\n\n  base: \"main\",\n\n  draft:\n    $(\"Validate Delivery Evidence\").first().json.pr_mode === \"draft\",\n\n  body:\n    \"## CodeOps AI Delivery\\n\\n\" +\n    \"- Candidate: \" + $json.candidate_id + \"\\n\" +\n    \"- Test run: \" + $json.run_id + \"\\n\" +\n    \"- Code review: \" + $json.review_id + \"\\n\" +\n    \"- Human approval: \" + $json.approval_id + \"\\n\\n\" +\n    \"Both test suites passed. Automated review completed \" +\n    \"without reported findings.\\n\\n\" +\n    \"Human review is required before merging.\"\n}) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        4256,
+        0
+      ],
+      "id": "69dfd933-50b4-4bf8-b21b-7b7f909188d3",
+      "name": "Create Lab Pull Request"
+    },
+    {
+      "parameters": {
+        "jsCode": "const pr = $input.first().json;\nconst record = $('Build Branch Delivery Record').first().json;\nconst plan = $('Validate Delivery Evidence').first().json;\n\nconst expectedRepo = 'jonathanprogram2/codeops-lab';\n\nconst checks = {\n  pull_request_number:\n    Number.isInteger(pr.number) && pr.number > 0,\n\n  pull_request_url:\n    typeof pr.html_url === 'string' && pr.html_url.length > 0,\n\n  base_repository:\n    String(pr.base?.repo?.full_name ?? '').toLowerCase()\n    === expectedRepo,\n\n  head_repository:\n    String(pr.head?.repo?.full_name ?? '').toLowerCase()\n    === expectedRepo,\n\n  head_branch:\n    pr.head?.ref === record.branch,\n\n  base_branch:\n    pr.base?.ref === 'main',\n\n  commit_sha:\n    pr.head?.sha === record.commit_sha,\n\n  draft_status:\n    pr.draft === (plan.pr_mode === 'draft')\n};\n\nconst failedChecks = Object.entries(checks)\n  .filter(([name, passed]) => !passed)\n  .map(([name]) => name);\n\nif (failedChecks.length > 0) {\n  throw new Error(\n    'Pull request verification failed: ' +\n    failedChecks.join(', ')\n  );\n}\n\nreturn [{\n  json: {\n    delivery_id: record.delivery_id,\n    pull_request_number: pr.number,\n    pull_request_url: pr.html_url,\n    status: pr.draft\n      ? 'draft_pr_created'\n      : 'pr_created'\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4480,
+        0
+      ],
+      "id": "df0c8112-d20e-4c2d-9f7f-a6389d568768",
+      "name": "Build Delivery Outcome"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "ODMj8CrDY7r7koAM",
+          "mode": "list",
+          "cachedResultName": "codeops_deliveries",
+          "cachedResultUrl": "/projects/KoeNU51kAokTwg1g/datatables/ODMj8CrDY7r7koAM"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "delivery_id",
+              "keyValue": "={{ $json.delivery_id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "delivery_id",
+              "displayName": "delivery_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "approval_id",
+              "displayName": "approval_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "candidate_id",
+              "displayName": "candidate_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "review_id",
+              "displayName": "review_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "run_id",
+              "displayName": "run_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "repository",
+              "displayName": "repository",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "branch",
+              "displayName": "branch",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "commit_sha",
+              "displayName": "commit_sha",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "pull_request_number",
+              "displayName": "pull_request_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "pull_request_url",
+              "displayName": "pull_request_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        4704,
+        0
+      ],
+      "id": "1b546e53-bc6d-4d0a-92c3-f46641bd6eeb",
+      "name": "Update Delivery Record"
+    },
+    {
+      "parameters": {
+        "jsCode": "const result = $input.first().json;\n\nreturn [\n  {\n    json: {\n      delivery_id: String(result.delivery_id),\n      approval_id: String(result.approval_id),\n      candidate_id: String(result.candidate_id),\n      status: result.status,\n      repository: result.repository,\n      branch: result.branch,\n      commit_sha: result.commit_sha,\n      pull_request_number: result.pull_request_number,\n      pull_request_url: result.pull_request_url,\n      next_action: \"Human review before merging.\"\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4928,
+        0
+      ],
+      "id": "0cf816a9-b277-4547-a091-b61244c68528",
+      "name": "Return Delivery Result"
+    },
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "approval_id"
+            },
+            {
+              "name": "pr_mode"
+            },
+            {
+              "name": "confirmation"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -32,
+        288
+      ],
+      "id": "a4b2dcbc-e7e2-4b75-9a22-ecec78b932fd",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a45c5901-73cb-4936-b428-aced0713d3ac",
+              "name": "approval_id",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "5735dde8-dc68-4ab1-8017-66e5f89655a8",
+              "name": "pr_mode",
+              "value": "standard",
+              "type": "string"
+            },
+            {
+              "id": "f6ffed0d-3b60-4339-b2e5-e34e37758e24",
+              "name": "confirmation",
+              "value": "",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        0,
+        0
+      ],
+      "id": "87b7840c-2083-43c6-b31e-e5338b9c5583",
+      "name": "Manual Delivery Input"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Manual Delivery Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Select Approved Delivery": {
+      "main": [
+        [
+          {
+            "node": "Retrieve Approval Record",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Retrieve Approval Record": {
+      "main": [
+        [
+          {
+            "node": "Validate Delivery Approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Delivery Approval": {
+      "main": [
+        [
+          {
+            "node": "Retrieve Delivery Review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Retrieve Delivery Review": {
+      "main": [
+        [
+          {
+            "node": "Retrieve Delivery Test Run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Retrieve Delivery Test Run": {
+      "main": [
+        [
+          {
+            "node": "Retrieve Delivery Candidate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Retrieve Delivery Candidate": {
+      "main": [
+        [
+          {
+            "node": "Validate Delivery Evidence",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Delivery Evidence": {
+      "main": [
+        [
+          {
+            "node": "Check Existing Delivery",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Existing Delivery": {
+      "main": [
+        [
+          {
+            "node": "Require New Delivery",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Require New Delivery": {
+      "main": [
+        [
+          {
+            "node": "Get Lab Repository",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Lab Repository": {
+      "main": [
+        [
+          {
+            "node": "Verify Lab Repository",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify Lab Repository": {
+      "main": [
+        [
+          {
+            "node": "Get Base Reference",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Base Reference": {
+      "main": [
+        [
+          {
+            "node": "Get Base Commit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Base Commit": {
+      "main": [
+        [
+          {
+            "node": "Create Git Tree",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Git Tree": {
+      "main": [
+        [
+          {
+            "node": "Create Git Commit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Git Commit": {
+      "main": [
+        [
+          {
+            "node": "Create Approval Branch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Approval Branch": {
+      "main": [
+        [
+          {
+            "node": "Build Branch Delivery Record",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Branch Delivery Record": {
+      "main": [
+        [
+          {
+            "node": "Store Branch Delivery",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Store Branch Delivery": {
+      "main": [
+        [
+          {
+            "node": "Create Lab Pull Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Lab Pull Request": {
+      "main": [
+        [
+          {
+            "node": "Build Delivery Outcome",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Delivery Outcome": {
+      "main": [
+        [
+          {
+            "node": "Update Delivery Record",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Delivery Record": {
+      "main": [
+        [
+          {
+            "node": "Return Delivery Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Select Approved Delivery",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manual Delivery Input": {
+      "main": [
+        [
+          {
+            "node": "Select Approved Delivery",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "3d296889-4c96-4992-86e8-eadd40581333",
+  "nodeGroups": [],
+  "id": "N6PWgm84RxXoWYS2",
+  "tags": []
+}

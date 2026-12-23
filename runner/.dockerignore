@@ -1,0 +1,4 @@
+*
+!Dockerfile
+!sandbox_entry.py
+!test_acceptance.py

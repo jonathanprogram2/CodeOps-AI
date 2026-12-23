@@ -1,0 +1,640 @@
+{
+  "name": "CodeOps AI - Human Approval",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -176,
+        0
+      ],
+      "id": "3698ff22-5ed2-43a2-b322-42cddcb23205",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "fe724548-24cf-420f-992e-a9d391272aeb",
+              "name": "review_id",
+              "value": "={{ $json.review_id }}",
+              "type": "string"
+            },
+            {
+              "id": "b98bb48b-d1aa-40bf-82b3-e9173c4ad739",
+              "name": "decision",
+              "value": "={{ $json.decision }}",
+              "type": "string"
+            },
+            {
+              "id": "62fde9a2-7d86-4ef7-bd1c-18e697ae04e1",
+              "name": "reviewer",
+              "value": "={{ $json.reviewer }}",
+              "type": "string"
+            },
+            {
+              "id": "3be55dd6-0a36-4629-a7d5-a8733d801e76",
+              "name": "reason",
+              "value": "={{ $json.reason }}",
+              "type": "string"
+            },
+            {
+              "id": "30423883-a304-4438-9708-676a7c6773fc",
+              "name": "confirmation",
+              "value": "={{ $json.confirmation }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        240,
+        0
+      ],
+      "id": "587a05e9-11df-41ba-b217-334e9e302bb5",
+      "name": "Select Review Decision"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "lrZfTlKDV5CXx2Nk",
+          "mode": "list",
+          "cachedResultName": "codeops_reviews",
+          "cachedResultUrl": "/projects/KoeNU51kAokTwg1g/datatables/lrZfTlKDV5CXx2Nk"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "review_id",
+              "keyValue": "={{ $json.review_id }}"
+            }
+          ]
+        },
+        "limit": 2
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        448,
+        0
+      ],
+      "id": "7a92036b-d664-4a0c-b5b3-51fbc3870e18",
+      "name": "Retrieve Code Review",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const request = $(\"Select Review Decision\")\n  .first().json;\n\nconst items = $input.all();\nconst review = items[0]?.json ?? {};\n\nconst decision = String(\n  request.decision ?? \"\"\n).trim().toLowerCase();\n\nconst reviewId = String(\n  request.review_id ?? \"\"\n).trim();\n\nif (\n  items.length !== 1 ||\n  String(review.review_id ?? \"\") !== reviewId\n) {\n  throw new Error(\"Review not found.\");\n}\n\nif (![\"approve\", \"reject\"].includes(decision)) {\n  throw new Error(\"Invalid approval decision.\");\n}\n\nif (\n  !String(request.reviewer ?? \"\").trim() ||\n  !String(request.reason ?? \"\").trim()\n) {\n  throw new Error(\"Reviewer and reason are required.\");\n}\n\nconst expectedConfirmation =\n  `${decision.toUpperCase()} REVIEW ${reviewId}`;\n\nif (request.confirmation !== expectedConfirmation) {\n  throw new Error(\"Approval confirmation is invalid.\");\n}\n\nif (\n  decision === \"approve\" &&\n  review.review_status !== \"human_review_required\"\n) {\n  throw new Error(\"Review is not eligible for approval.\");\n}\n\nreturn [\n  {\n    json: {\n      review_id: reviewId,\n      candidate_id: String(review.candidate_id),\n      run_id: String(review.run_id),\n      decision,\n      reviewer: request.reviewer,\n      reason: request.reason,\n      review_status: review.review_status,\n      reviewed_files_json: review.reviewed_files_json,\n      static_findings: review.static_findings,\n      ai_findings: review.ai_findings\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        0
+      ],
+      "id": "03670f1e-d8e7-4b8c-92b6-3ff36ba55487",
+      "name": "Validate Approval Request"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "RqbfSSqnUfZSQ7tN",
+          "mode": "list",
+          "cachedResultName": "codeops_test_runs",
+          "cachedResultUrl": "/projects/KoeNU51kAokTwg1g/datatables/RqbfSSqnUfZSQ7tN"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "run_id",
+              "keyValue": "={{ $json.run_id }}"
+            },
+            {
+              "keyName": "status",
+              "keyValue": "passed"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        896,
+        0
+      ],
+      "id": "ca9fa6f6-af64-4b48-9d7c-8a25ec236f3f",
+      "name": "Retrieve Approval Test Run",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const context = $(\"Validate Approval Request\")\n  .first().json;\n\nconst items = $input.all();\nconst run = items[0]?.json ?? {};\n\nif (\n  items.length !== 1 ||\n  String(run.run_id ?? \"\") !== context.run_id ||\n  String(run.candidate_id ?? \"\") !== context.candidate_id\n) {\n  throw new Error(\"Approval test run mismatch.\");\n}\n\nconst generated = JSON.parse(run.generated_tests);\nconst acceptance = JSON.parse(run.acceptance_tests);\n\nif (\n  run.status !== \"passed\" ||\n  generated.status !== \"passed\" ||\n  acceptance.status !== \"passed\" ||\n  generated.exit_code !== 0 ||\n  acceptance.exit_code !== 0 ||\n  run.acceptance_profile !== \"normalize_model_name-v1\"\n) {\n  throw new Error(\"Required test evidence is invalid.\");\n}\n\nif (\n  !run.tested_files_json ||\n  run.tested_files_json !== context.reviewed_files_json\n) {\n  throw new Error(\"Reviewed code does not match tested code.\");\n}\n\nreturn [{ json: run }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        0
+      ],
+      "id": "e41be934-6782-4589-861b-2c7d8ab436f9",
+      "name": "Validate Approval Test Run"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "CS90w0KKTmkv544p",
+          "mode": "list",
+          "cachedResultName": "codeops_candidates",
+          "cachedResultUrl": "/projects/KoeNU51kAokTwg1g/datatables/CS90w0KKTmkv544p"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "candidate_id",
+              "keyValue": "={{ $json.candidate_id }}"
+            },
+            {
+              "keyName": "status",
+              "keyValue": "schema_validated"
+            }
+          ]
+        },
+        "limit": 2
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1344,
+        0
+      ],
+      "id": "b3e489bb-4176-4097-bef0-79897a860724",
+      "name": "Retrieve Approval Candidate",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const context = $(\"Validate Approval Request\")\n  .first().json;\n\nconst run = $(\"Validate Approval Test Run\")\n  .first().json;\n\nconst items = $input.all();\nconst candidate = items[0]?.json ?? {};\n\nif (\n  items.length !== 1 ||\n  String(candidate.candidate_id ?? \"\") !==\n    context.candidate_id ||\n  candidate.status !== \"schema_validated\"\n) {\n  throw new Error(\"Candidate verification failed.\");\n}\n\nif (\n  candidate.files_json !== context.reviewed_files_json ||\n  candidate.files_json !== run.tested_files_json\n) {\n  throw new Error(\n    \"Candidate changed after testing or review.\"\n  );\n}\n\nconst staticFindings = JSON.parse(\n  context.static_findings\n);\n\nconst aiFindings = JSON.parse(\n  context.ai_findings\n);\n\nif (\n  !Array.isArray(staticFindings) ||\n  !Array.isArray(aiFindings)\n) {\n  throw new Error(\"Invalid review findings.\");\n}\n\nif (\n  context.decision === \"approve\" &&\n  (staticFindings.length > 0 || aiFindings.length > 0)\n) {\n  throw new Error(\"Unresolved review findings.\");\n}\n\nconst files = JSON.parse(candidate.files_json);\n\nif (\n  !Array.isArray(files) ||\n  files.length !== 2 ||\n  !files.some(f => f.path === \"solution.py\") ||\n  !files.some(f => f.path === \"test_solution.py\")\n) {\n  throw new Error(\"Unexpected candidate files.\");\n}\n\nconst approvalId = String($execution.id);\n\nreturn [\n  {\n    json: {\n      approval_id: approvalId,\n      review_id: context.review_id,\n      candidate_id: context.candidate_id,\n      run_id: context.run_id,\n      decision: context.decision === \"approve\"\n        ? \"approved\"\n        : \"rejected\",\n      reviewer: context.reviewer,\n      reason: context.reason,\n      target_owner: \"jonathanprogram2\",\n      target_repo: \"codeops-lab\",\n      target_branch:\n        `codeops/candidate-${context.candidate_id}-approval-${approvalId}`,\n      reviewed_files_json: candidate.files_json,\n      created_at: new Date().toISOString()\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1568,
+        0
+      ],
+      "id": "aaf9523c-30cf-42c2-8c5c-9fea2ac94f88",
+      "name": "Verify Approval Evidence"
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "cPvx0NVW6OYJNztV",
+          "mode": "list",
+          "cachedResultName": "codeops_approvals",
+          "cachedResultUrl": "/projects/KoeNU51kAokTwg1g/datatables/cPvx0NVW6OYJNztV"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "approval_id",
+              "displayName": "approval_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "review_id",
+              "displayName": "review_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "candidate_id",
+              "displayName": "candidate_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "run_id",
+              "displayName": "run_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "decision",
+              "displayName": "decision",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "reviewer",
+              "displayName": "reviewer",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "reason",
+              "displayName": "reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "target_owner",
+              "displayName": "target_owner",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "target_repo",
+              "displayName": "target_repo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "target_branch",
+              "displayName": "target_branch",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "reviewed_files_json",
+              "displayName": "reviewed_files_json",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        2240,
+        0
+      ],
+      "id": "d938fa42-655e-4e72-8024-55a83ae1917c",
+      "name": "Store Approval Decision"
+    },
+    {
+      "parameters": {
+        "jsCode": "const approval = $input.first().json;\n\nreturn [\n  {\n    json: {\n      approval_id: String(approval.approval_id),\n      candidate_id: String(approval.candidate_id),\n      review_id: String(approval.review_id),\n      decision: approval.decision,\n      reviewer: approval.reviewer,\n      target_repository:\n        `${approval.target_owner}/${approval.target_repo}`,\n      target_branch: approval.target_branch,\n      next_action: approval.decision === \"approved\"\n        ? \"Eligible for controlled GitHub delivery.\"\n        : \"Stop delivery. Candidate rejected.\"\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2464,
+        0
+      ],
+      "id": "cb316d25-425b-494c-9c1b-c2925bef4014",
+      "name": "Return Approval Outcome"
+    },
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "review_id"
+            },
+            {
+              "name": "decision"
+            },
+            {
+              "name": "reviewer"
+            },
+            {
+              "name": "reason"
+            },
+            {
+              "name": "confirmation"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -176,
+        256
+      ],
+      "id": "9b67fc8e-6bf1-4538-baff-36f76d7cda7b",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "6cbb2033-5da6-4440-a98f-f50051a3d2e9",
+              "name": "review_id",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "065faa4c-8a82-4033-ad8f-56a1b176f87d",
+              "name": "decision",
+              "value": "reject",
+              "type": "string"
+            },
+            {
+              "id": "d12c9a67-0d31-4505-ba10-7bd1fcabb92f",
+              "name": "reviewer",
+              "value": "Jonathan",
+              "type": "string"
+            },
+            {
+              "id": "97492591-2f2e-441e-9e9b-1a9b16731310",
+              "name": "reason",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "8e93bcbf-11f2-4780-9337-afadc7afc49e",
+              "name": "confirmation",
+              "value": "",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        32,
+        0
+      ],
+      "id": "bd3ec0f4-ba65-4da2-a249-b1e8f6fa143f",
+      "name": "Manual Review Decision Input"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "cPvx0NVW6OYJNztV",
+          "mode": "list",
+          "cachedResultName": "codeops_approvals",
+          "cachedResultUrl": "/projects/KoeNU51kAokTwg1g/datatables/cPvx0NVW6OYJNztV"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "review_id",
+              "keyValue": "={{ $json.review_id }}"
+            }
+          ]
+        },
+        "limit": 2
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1792,
+        0
+      ],
+      "id": "fe9871f0-7780-4565-a804-1c3c26d38581",
+      "name": "Check Existing Review Decision",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const evidence =\n  $('Verify Approval Evidence').first().json;\n\nconst reviewId = String(evidence.review_id ?? '');\n\nif (!/^[1-9]\\d*$/.test(reviewId)) {\n  throw new Error('Invalid review ID.');\n}\n\nconst rows = $input.all();\n\nconst noExistingDecision =\n  rows.length === 1 &&\n  Object.keys(rows[0].json).length === 0;\n\nif (!noExistingDecision) {\n  throw new Error(\n    `Review ${reviewId} already has a decision. ` +\n    'A new code review is required.'\n  );\n}\n\nreturn [{\n  json: evidence\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2016,
+        0
+      ],
+      "id": "3bda331e-3c05-40dc-bf4b-2f112043eba7",
+      "name": "Require New Review Decision"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Manual Review Decision Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Select Review Decision": {
+      "main": [
+        [
+          {
+            "node": "Retrieve Code Review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Retrieve Code Review": {
+      "main": [
+        [
+          {
+            "node": "Validate Approval Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Approval Request": {
+      "main": [
+        [
+          {
+            "node": "Retrieve Approval Test Run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Retrieve Approval Test Run": {
+      "main": [
+        [
+          {
+            "node": "Validate Approval Test Run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Approval Test Run": {
+      "main": [
+        [
+          {
+            "node": "Retrieve Approval Candidate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Retrieve Approval Candidate": {
+      "main": [
+        [
+          {
+            "node": "Verify Approval Evidence",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify Approval Evidence": {
+      "main": [
+        [
+          {
+            "node": "Check Existing Review Decision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Store Approval Decision": {
+      "main": [
+        [
+          {
+            "node": "Return Approval Outcome",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Select Review Decision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Existing Review Decision": {
+      "main": [
+        [
+          {
+            "node": "Require New Review Decision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Require New Review Decision": {
+      "main": [
+        [
+          {
+            "node": "Store Approval Decision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manual Review Decision Input": {
+      "main": [
+        [
+          {
+            "node": "Select Review Decision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "f7b1e64e-d585-41b3-b81f-9cc2063450cf",
+  "nodeGroups": [],
+  "id": "MUVMpOPtXQmVSyqo",
+  "tags": []
+}

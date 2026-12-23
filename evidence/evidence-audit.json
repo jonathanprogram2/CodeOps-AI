@@ -1,0 +1,75 @@
+[
+  {
+    "audit_status": "passed",
+    "audited_at": "2026-12-22T21:11:46.337Z",
+    "total_deliveries": 3,
+    "verified_deliveries": 3,
+    "flagged_deliveries": 0,
+    "duplicate_delivery_candidates": [],
+    "delivery_results": [
+      {
+        "delivery_id": "54",
+        "candidate_id": "40",
+        "pull_request_number": 1,
+        "status": "verified",
+        "issues": []
+      },
+      {
+        "delivery_id": "62",
+        "candidate_id": "31",
+        "pull_request_number": 2,
+        "status": "verified",
+        "issues": []
+      },
+      {
+        "delivery_id": "95",
+        "candidate_id": "87",
+        "pull_request_number": 3,
+        "status": "verified",
+        "issues": []
+      }
+    ],
+    "regression": {
+      "total": 7,
+      "passed": 7,
+      "failed": 0,
+      "results": [
+        {
+          "scenario": "Reject an unapproved delivery",
+          "expected": "approval_not_valid",
+          "result": "passed"
+        },
+        {
+          "scenario": "Detect failed acceptance tests",
+          "expected": "test_evidence_failed",
+          "result": "passed"
+        },
+        {
+          "scenario": "Detect code review findings",
+          "expected": "review_findings_present",
+          "result": "passed"
+        },
+        {
+          "scenario": "Detect modified candidate code",
+          "expected": "file_snapshot_mismatch",
+          "result": "passed"
+        },
+        {
+          "scenario": "Detect mismatched test evidence",
+          "expected": "test_run_mismatch",
+          "result": "passed"
+        },
+        {
+          "scenario": "Detect incorrect repository",
+          "expected": "repository_mismatch",
+          "result": "passed"
+        },
+        {
+          "scenario": "Detect invalid commit SHA",
+          "expected": "invalid_commit_sha",
+          "result": "passed"
+        }
+      ]
+    }
+  }
+]
